@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ULTRON</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #070b12;
+      color: #e6f4ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      padding-bottom: 10px;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #38bdf8;
+    }
+    button {
+      background: #0f2942;
+      color: #e6f4ff;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .log {
+      flex: 1;
+      background: #0c1422;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      background: #0c1422;
+      color: #e6f4ff;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 15px;
+    }
+    .keys-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: #0c1422;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .keys-panel.open { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">ULTRON</div>
+    <button type="button" onclick="toggleKeys()">Keys</button>
+  </div>
+
+  <div id="keysPanel" class="keys-panel">
+    <input id="geminiKey" type="password" placeholder="Gemini API Key" />
+    <input id="elevenKey" type="password" placeholder="ElevenLabs API Key (optional)" />
+    <input id="voiceId" type="text" placeholder="ElevenLabs Voice ID (optional)" />
+    <button type="button" onclick="saveKeys()">Save Keys</button>
+  </div>
+
+  <div id="log" class="log">System online. Enter a command below.</div>
+
+  <div class="controls">
+    <input id="cmd" type="text" placeholder="Command..." onkeydown="if(event.key==='Enter') sendCmd()" />
+    <button type="button" onclick="sendCmd()">Send</button>
+  </div>
+
+  <script>
+    function appendLog(text) {
+      const log = document.getElementById("log");
+      log.textContent += "\n" + text;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function toggleKeys() {
+      const panel = document.getElementById("keysPanel");
+      panel.classList.toggle("open");
+      if (panel.classList.contains("open") && window.UltronBridge) {
+        try {
+          const raw = window.UltronBridge.getKeysJson();
+          const data = JSON.parse(raw || "{}");
+          document.getElementById("geminiKey").value = data.geminiKey || "";
+          document.getElementById("elevenKey").value = data.elevenKey || "";
+          document.getElementById("voiceId").value = data.voiceId || "";
+        } catch (e) {}
+      }
+    }
+
+    function saveKeys() {
+      const payload = JSON.stringify({
+        geminiKey: document.getElementById("geminiKey").value.trim(),
+        elevenKey: document.getElementById("elevenKey").value.trim(),
+        voiceId: document.getElementById("voiceId").value.trim()
+      });
+      if (window.UltronBridge) {
+        window.UltronBridge.saveKeysJson(payload);
+      }
+      document.getElementById("keysPanel").classList.remove("open");
+      appendLog("[Keys saved]");
+    }
+
+    function sendCmd() {
+      const input = document.getElementById("cmd");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendLog("You: " + text);
+      if (window.UltronBridge) {
+        window.UltronBridge.sendCommand(text);
+      } else {
+        appendLog("Ultron: Bridge unavailable.");
+      }
+    }
+
+    window.onUltronReply = function (reply) {
+      appendLog("Ultron: " + reply);
+    };
+  </script>
+</body>
+</html>
